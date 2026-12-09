@@ -1,5 +1,5 @@
 /**
- * شريط الحالة: السيرفر، الاتصال المباشر (WebSocket)، المودلات، MediaPipe
+ * حالة النظام بشكل مختصر: السيرفر، الاتصال، المودلات، MediaPipe
  */
 function Dot({ ok, warn, label }) {
   const cls = ok ? "ok" : warn ? "warn" : "bad";

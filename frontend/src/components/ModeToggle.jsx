@@ -5,7 +5,7 @@ const MODES = [
 
 export default function ModeToggle({ mode, onChange }) {
   return (
-    <div className="mode-toggle" role="tablist">
+    <div className="mode-toggle" role="tablist" aria-label="نوع الترجمة">
       {MODES.map((m) => (
         <button
           key={m.id}

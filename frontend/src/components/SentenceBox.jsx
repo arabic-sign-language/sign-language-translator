@@ -1,30 +1,26 @@
+import { BackspaceIcon, CopyIcon, SpaceIcon, TrashIcon } from "./Icons.jsx";
+
 /**
- * النص اللي يتكون من الحروف/الكلمات + أزرار التحكم
+ * النص اللي يتكون من الحروف/الكلمات + أزرار صغيرة للتحكم
  */
 export default function SentenceBox({ text, onSpace, onDelete, onClear }) {
   const copy = () => navigator.clipboard?.writeText(text);
-  const speak = () => {
-    if (!text.trim() || !window.speechSynthesis) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ar-SA";
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  };
 
   return (
-    <div className="sentence">
-      <div className="sentence-label">النص</div>
+    <section className="card sentence">
+      <div className="sentence-head">
+        <span className="sentence-label">النص</span>
+        <div className="sentence-actions">
+          <button className="icon-btn" onClick={onSpace} title="مسافة (Space)"><SpaceIcon /></button>
+          <button className="icon-btn" onClick={onDelete} title="حذف آخر حرف (Backspace)"><BackspaceIcon /></button>
+          <button className="icon-btn" onClick={copy} disabled={!text} title="نسخ"><CopyIcon /></button>
+          <button className="icon-btn danger" onClick={onClear} disabled={!text} title="مسح الكل"><TrashIcon /></button>
+        </div>
+      </div>
       <div className="sentence-text">
-        {text || <span className="placeholder">الحروف اللي تثبت تنضاف هنا…</span>}
+        {text || <span className="placeholder">الحروف والكلمات اللي تثبت تنضاف هنا…</span>}
         <span className="caret" />
       </div>
-      <div className="sentence-actions">
-        <button onClick={onSpace}>مسافة</button>
-        <button onClick={onDelete}>حذف</button>
-        <button onClick={onClear} className="danger">مسح الكل</button>
-        <button onClick={copy} disabled={!text}>نسخ</button>
-        <button onClick={speak} disabled={!text.trim()}>🔊 نطق</button>
-      </div>
-    </div>
+    </section>
   );
 }
