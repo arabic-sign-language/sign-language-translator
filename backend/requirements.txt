@@ -1,0 +1,8 @@
+opencv-python
+mediapipe
+scikit-learn
+tensorflow
+fastapi
+uvicorn
+numpy
+pandas
