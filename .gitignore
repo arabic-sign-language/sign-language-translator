@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+env/
+.env
+
+# Data (large files) - keep folder structure only
+backend/data/raw/*
+backend/data/train/*
+backend/data/val/*
+backend/data/test/*
+!backend/data/**/.gitkeep
+
+# Trained models
+backend/models/*.h5
+backend/models/*.pkl
+backend/models/*.keras
+backend/models/*.joblib
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
