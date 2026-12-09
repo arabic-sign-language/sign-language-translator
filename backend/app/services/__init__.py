@@ -1,1 +1,1 @@
-# Business logic (e.g. loading the model, running predictions)
+# Business logic: landmark processing, model loading, live prediction helpers
