@@ -1,0 +1,9 @@
+# مكتبات السيرفر بس (للنشر على Render). أخف بكثير من requirements.txt
+# لأنها ما فيها MediaPipe ولا أدوات التدريب.
+# Server-only dependencies for deployment (no training tools).
+fastapi
+uvicorn[standard]
+numpy
+scikit-learn      # لازم نفس النسخة اللي دربتوا فيها مودل الحروف (شوفوا README)
+joblib
+# tensorflow      # شيلوا # بس لو رفعتوا مودل الكلمات (words_model.keras). ثقيل على الخطة المجانية.
