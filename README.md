@@ -32,6 +32,19 @@ backend/
   data/raw/words/<word>/*.mp4         # (not committed)
   models/                  # trained models (committed, small)
 frontend/                  # React app (Vite)
+  .env.example             # VITE_API_URL = backend address
+  src/
+    api/config.js          # API_URL / WS_URL from .env
+    api/client.js          # GET /health
+    hooks/useHandLandmarker.js # load MediaPipe HandLandmarker in the browser
+    hooks/useSignSocket.js # WebSocket /ws/predict (auto-reconnect)
+    hooks/useHealth.js     # server + models status every 5 s
+    components/CameraView.jsx    # camera + MediaPipe + draw hand points
+    components/PredictionCard.jsx# big letter / word + confidence
+    components/SentenceBox.jsx   # text + space / delete / clear / copy / speak
+    components/ModeToggle.jsx    # letters / words
+    components/StatusBar.jsx     # connection indicators
+    pages/TranslatorPage.jsx     # puts everything together
 ```
 
 ## مين يحتاج إيش؟ | Who needs what
@@ -111,6 +124,29 @@ uvicorn app.main:app --reload
 | `POST /predict/letter` | `{"landmarks": [21 × {x,y,z}], "handedness": "Right"}` | `{"text": "ب", "confidence": 0.93, "top": [...]}` |
 | `POST /predict/word` | `{"frames": [{"hands": [{"landmarks": [...], "handedness": "Left"}]}, ...]}` | `{"text": "مرحبا", ...}` |
 | `WS /ws/predict` | one message per camera frame: `{"mode": "letter" \| "word", "hands": [...]}` or `{"type": "reset"}` | `letter` / `no_hand` / `collecting` / `word` / `error` messages |
+
+## ٥) تشغيل الواجهة | Run the frontend
+
+تحتاجون [Node.js](https://nodejs.org) (نسخة 20 أو أحدث، نزلوا LTS). تأكدوا إنه منزّل: `node -v`
+
+افتحوا Terminal **ثاني** (السيرفر يظل شغال في الأول) وشغلوا:
+
+```bash
+cd frontend
+npm install        # مرة وحدة بس: ينزّل المكتبات (React, Vite, MediaPipe) في node_modules
+npm run dev        # يشغّل الموقع
+```
+
+افتحوا http://localhost:5173 في **Chrome**، واسمحوا للموقع يستخدم الكاميرا.
+
+- أول مرة يحمّل MediaPipe من الإنترنت (تقريباً ١٠ ميقا)، فلازم يكون فيه نت.
+- فوق فيه نقاط الحالة: لازم "السيرفر شغال" و"متصل" و"MediaPipe" تكون خضراء. "مودل الحروف/الكلمات" تخضر بعد التدريب.
+- **وضع الحروف:** سوّوا الحرف وثبتوا يدكم، أول ما يثبت (٥ فريمات) ينضاف للنص. عشان تكررون نفس الحرف نزّلوا يدكم وارجعوا. الكيبورد: `Space` مسافة، `Backspace` حذف.
+- **وضع الكلمات:** سوّوا إشارة الكلمة كاملة (تقريباً ثانيتين ونص)، والكلمة تنضاف للنص.
+
+**لو السيرفر على عنوان ثاني:** انسخوا `frontend/.env.example` إلى `frontend/.env` وغيروا `VITE_API_URL`، وبعدها أعيدوا `npm run dev`. وأضيفوا عنوان الواجهة في `CORS_ORIGINS` في `backend/app/config.py`.
+
+**نسخة نهائية للنشر:** `npm run build` تطلع الموقع جاهز في `frontend/dist/`.
 
 ### ملاحظات للفرونت إند | Notes for the frontend
 
