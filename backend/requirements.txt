@@ -1,8 +1,16 @@
-opencv-python
-mediapipe
-scikit-learn
-tensorflow
+# API
 fastapi
-uvicorn
+uvicorn[standard]
 numpy
+scikit-learn
+joblib
+tensorflow        # words LSTM (also needed by the API if the words model exists)
+
+# ML scripts (data processing, training, evaluation)
+mediapipe         # also installs OpenCV (cv2)
 pandas
+matplotlib
+tqdm
+kagglehub         # download datasets from Kaggle (ml/download_data.py)
+arabic-reshaper   # Arabic labels in confusion-matrix images
+python-bidi
