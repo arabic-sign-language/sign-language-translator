@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getModelsStatus } from "../api/client.js";
+import Background from "../components/Background.jsx";
 import CameraView from "../components/CameraView.jsx";
 import ModeToggle from "../components/ModeToggle.jsx";
 import PredictionCard from "../components/PredictionCard.jsx";
 import SentenceBox from "../components/SentenceBox.jsx";
+import Header from "../components/Header.jsx";
+import { BulbIcon, MicIcon, RefreshIcon } from "../components/Icons.jsx";
+import { AboutPage, LearnPage } from "../components/InfoPages.jsx";
 import StatusBar from "../components/StatusBar.jsx";
 import { useHandLandmarker } from "../hooks/useHandLandmarker.js";
 import { useHealth } from "../hooks/useHealth.js";
@@ -10,12 +15,23 @@ import { useSignSocket } from "../hooks/useSignSocket.js";
 
 const WORD_WINDOW_MS = 2500; // نفس WORD_WINDOW_SECONDS في backend/app/config.py
 
+// نطق نص بالعربي باستخدام صوت المتصفح
+function speak(text) {
+  if (!text?.trim() || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ar-SA";
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
 export default function TranslatorPage() {
   const [mode, setMode] = useState("letter"); // "letter" | "word"
   const [prediction, setPrediction] = useState(null);
   const [hint, setHint] = useState("ورّونا يدكم قدام الكاميرا");
   const [progress, setProgress] = useState(null);
   const [sentence, setSentence] = useState("");
+  const [tab, setTab] = useState("translate"); // translate | learn | about
+  const [modelsStatus, setModelsStatus] = useState(null);
 
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -115,56 +131,95 @@ export default function TranslatorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // إعادة المحاولة: نصفّر السيرفر والنتيجة الحالية (النص يبقى)
+  const retry = () => {
+    sendControl({ type: "reset" });
+    setPrediction(null);
+    heldLetterRef.current = null;
+    collectStartRef.current = null;
+    setProgress(mode === "word" ? 0 : null);
+  };
+
+  // صفحة "تعلم": نجيب قائمة الحروف والكلمات من السيرفر
+  useEffect(() => {
+    if (tab === "learn") getModelsStatus().then(setModelsStatus).catch(() => setModelsStatus(null));
+  }, [tab]);
+
   const modelMissing =
     online && health && (mode === "letter" ? !health.letters_model : !health.words_model);
 
   return (
-    <div className="page">
-      <header>
-        <div>
-          <h1>مترجم لغة الإشارة العربية</h1>
-          <p className="subtitle">سوّوا الإشارة قدام الكاميرا ونترجمها لكم مباشرة</p>
-        </div>
-        <ModeToggle mode={mode} onChange={changeMode} />
-      </header>
+    <>
+      <Background />
+      <div className="page">
+        <Header tab={tab} onTab={setTab}>
+          <ModeToggle mode={mode} onChange={changeMode} />
+        </Header>
 
-      <StatusBar
-        online={online}
-        health={health}
-        socketStatus={socketStatus}
-        mediapipe={mpError ? "error" : mpLoading ? "loading" : "ready"}
-      />
+        {!online && (
+          <div className="banner">
+            ما قدرنا نوصل للسيرفر. شغلوه من مجلد <code>backend</code> بالأمر{" "}
+            <code>uvicorn app.main:app --reload</code>
+          </div>
+        )}
+        {modelMissing && (
+          <div className="banner">
+            مودل {mode === "letter" ? "الحروف" : "الكلمات"} مو محمّل في السيرفر. دربوه أول (شوفوا README).
+          </div>
+        )}
+        {mpError && <div className="banner">ما قدرنا نحمّل MediaPipe: {mpError}</div>}
 
-      {!online && (
-        <div className="banner">
-          ما قدرنا نوصل للسيرفر. شغلوه من مجلد <code>backend</code> بالأمر{" "}
-          <code>uvicorn app.main:app --reload</code>
-        </div>
-      )}
-      {modelMissing && (
-        <div className="banner">
-          مودل {mode === "letter" ? "الحروف" : "الكلمات"} مو محمّل في السيرفر. دربوه أول (شوفوا README).
-        </div>
-      )}
-      {mpError && <div className="banner">ما قدرنا نحمّل MediaPipe: {mpError}</div>}
+        {/* الكاميرا تظل شغالة حتى لو فتحنا صفحة ثانية، عشان ما تعيد التحميل */}
+        <main className={tab === "translate" ? "stage" : "stage hidden"}>
+          <div className="col-camera">
+            <CameraView landmarker={landmarker} landmarkerError={mpError} onResults={handleResults} />
+            <div className="hint glass">
+              <BulbIcon />
+              <span>{hint}</span>
+            </div>
+          </div>
 
-      <main>
-        <CameraView landmarker={landmarker} landmarkerError={mpError} onResults={handleResults} />
-        <aside>
-          <PredictionCard
-            mode={mode}
-            prediction={prediction}
-            hint={hint}
-            progress={mode === "word" ? progress : null}
+          <div className="col-result">
+            <PredictionCard
+              mode={mode}
+              prediction={prediction}
+              progress={mode === "word" ? progress : null}
+              onSpeak={() => speak(prediction?.text)}
+            />
+            <div className="actions">
+              <button className="btn primary" onClick={() => speak(sentence || prediction?.text)}>
+                <MicIcon />
+                تحويل إلى صوت
+              </button>
+              <button className="btn ghost" onClick={retry}>
+                <RefreshIcon />
+                إعادة المحاولة
+              </button>
+            </div>
+          </div>
+
+          <div className="col-full">
+            <SentenceBox text={sentence} onSpace={addSpace} onDelete={deleteLast} onClear={clearAll} />
+          </div>
+        </main>
+
+        {tab === "learn" && <LearnPage status={modelsStatus} />}
+        {tab === "about" && <AboutPage />}
+
+        <footer>
+          <StatusBar
+            online={online}
+            health={health}
+            socketStatus={socketStatus}
+            mediapipe={mpError ? "error" : mpLoading ? "loading" : "ready"}
           />
-          <SentenceBox text={sentence} onSpace={addSpace} onDelete={deleteLast} onClear={clearAll} />
           <p className="tip">
             {mode === "letter"
               ? "الحرف ينضاف لما يثبت. عشان تكررون نفس الحرف، نزّلوا يدكم وارجعوا سووه."
-              : "كل كلمة يتعرف عليها السيرفر تنضاف للنص تلقائياً."}
+              : "سوّوا إشارة الكلمة كاملة، وكل كلمة يتعرف عليها النظام تنضاف للنص."}
           </p>
-        </aside>
-      </main>
-    </div>
+        </footer>
+      </div>
+    </>
   );
 }
