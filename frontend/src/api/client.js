@@ -7,3 +7,10 @@ export async function getHealth() {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
+
+// GET /models/status: الحروف والكلمات اللي يعرفها كل مودل
+export async function getModelsStatus() {
+  const res = await fetch(`${API_URL}/models/status`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
