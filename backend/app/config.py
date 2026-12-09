@@ -2,6 +2,7 @@
 Central settings for the backend.
 كل الإعدادات والمسارات في مكان واحد عشان ما نكررها في كل ملف.
 """
+import os
 from pathlib import Path
 
 # backend/ folder (this file is backend/app/config.py)
@@ -50,8 +51,10 @@ MIN_CONFIDENCE = 0.5
 # Letter must stay the same for this many frames to be "stable" (WebSocket)
 LETTER_STABLE_FRAMES = 5
 
-# Frontend addresses allowed to call the API (Vite dev server)
+# Frontend addresses allowed to call the API.
+# المحلي (Vite) مسموح دايماً. على Render نضيف رابط موقعنا في متغير البيئة CORS_ORIGINS،
+# ولو أكثر من رابط نفصلهم بفاصلة: https://signverse.vercel.app,https://xxx.vercel.app
 CORS_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-]
+] + [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
