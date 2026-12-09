@@ -15,11 +15,7 @@ backend/data/val/*
 backend/data/test/*
 !backend/data/**/.gitkeep
 
-# Trained models
-backend/models/*.h5
-backend/models/*.pkl
-backend/models/*.keras
-backend/models/*.joblib
+# Trained models ARE committed (small files) so the app runs right after cloning.
 
 # Node
 node_modules/
@@ -31,3 +27,8 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Processed landmarks, reports, MediaPipe model download
+backend/data/processed/
+backend/reports/
+backend/models/*.task
