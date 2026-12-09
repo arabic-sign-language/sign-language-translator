@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DrawingUtils, HandLandmarker } from "@mediapipe/tasks-vision";
+import gsap from "gsap";
+import { ExpandIcon } from "./Icons.jsx";
 
 /**
  * يشغّل الكاميرا، ويمرر كل فريم على MediaPipe، ويرسم نقاط اليد.
@@ -18,6 +20,27 @@ export default function CameraView({ landmarker, landmarkerError, onResults }) {
   onResultsRef.current = onResults;
   const [cameraError, setCameraError] = useState(null);
   const [cameraReady, setCameraReady] = useState(false);
+  const boxRef = useRef(null);
+  const scanRef = useRef(null);
+  const [handSeen, setHandSeen] = useState(false); // نغير الشكل لما تظهر يد
+  const handSeenRef = useRef(false);
+
+  // خط المسح: ينزل ويطلع داخل الإطار لين تظهر يد
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(
+      scanRef.current,
+      { top: "0%" },
+      { top: "100%", duration: 2.4, ease: "sine.inOut", repeat: -1, yoyo: true }
+    );
+    return () => tween.kill();
+  }, []);
+
+  // زر ملء الشاشة
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else boxRef.current?.requestFullscreen?.();
+  };
 
   // 1) تشغيل الكاميرا
   useEffect(() => {
@@ -68,8 +91,8 @@ export default function CameraView({ landmarker, landmarkerError, onResults }) {
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         for (const points of result.landmarks) {
-          drawer.drawConnectors(points, HandLandmarker.HAND_CONNECTIONS, { color: "#2dd4bf", lineWidth: 4 });
-          drawer.drawLandmarks(points, { color: "#ffffff", fillColor: "#0f766e", lineWidth: 1, radius: 4 });
+          drawer.drawConnectors(points, HandLandmarker.HAND_CONNECTIONS, { color: "#A78BFA", lineWidth: 3 });
+          drawer.drawLandmarks(points, { color: "#EDE9FE", fillColor: "#8050F5", lineWidth: 1.5, radius: 4 });
         }
 
         // نفس الشكل اللي يتوقعه الباك إند
@@ -78,6 +101,11 @@ export default function CameraView({ landmarker, landmarkerError, onResults }) {
           landmarks: points.map(({ x, y, z }) => ({ x, y, z })),
         }));
         onResultsRef.current?.(hands);
+        // نحدّث الحالة بس لما تتغير (مو كل فريم) عشان الأداء
+        if ((hands.length > 0) !== handSeenRef.current) {
+          handSeenRef.current = hands.length > 0;
+          setHandSeen(handSeenRef.current);
+        }
       }
       rafId = requestAnimationFrame(loop);
     }
@@ -86,9 +114,20 @@ export default function CameraView({ landmarker, landmarkerError, onResults }) {
   }, [landmarker, cameraReady]);
 
   return (
-    <div className="camera">
+    <div className={`camera ${handSeen ? "has-hand" : ""}`} ref={boxRef}>
       <video ref={videoRef} className="mirrored" playsInline muted />
       <canvas ref={canvasRef} className="mirrored overlay" />
+      <div className="camera-frame" aria-hidden="true">
+        <span /><span /><span /><span />
+        <i className="scan" ref={scanRef} />
+      </div>
+      <div className={`camera-pill ${cameraReady ? "on" : ""}`}>
+        <span className="dot" />
+        {cameraReady ? "الكاميرا نشطة" : "الكاميرا متوقفة"}
+      </div>
+      <button className="icon-btn camera-expand" onClick={toggleFullscreen} aria-label="ملء الشاشة">
+        <ExpandIcon />
+      </button>
       {cameraError && <div className="camera-message error">{cameraError}</div>}
       {!cameraError && !cameraReady && <div className="camera-message">جاري تشغيل الكاميرا…</div>}
       {!cameraError && cameraReady && !landmarker && !landmarkerError && (
