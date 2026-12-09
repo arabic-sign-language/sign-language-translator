@@ -148,6 +148,38 @@ npm run dev        # يشغّل الموقع
 
 **نسخة نهائية للنشر:** `npm run build` تطلع الموقع جاهز في `frontend/dist/`.
 
+## ٦) النشر على الإنترنت | Deploy (Render + Vercel)
+
+الباك إند على **Render** والفرونت على **Vercel**. الاثنين ينشرون من GitHub مباشرة، وكل ما رفعتوا تعديل على `main` يتحدث الموقع لحاله.
+
+**قبل كل شي:** لازم يكون `backend/models/letters_model.pkl` مرفوع على GitHub، وإلا السيرفر يشتغل بس ما يترجم.
+
+### أ) الباك إند على Render
+1. من [dashboard.render.com](https://dashboard.render.com): **New** ← **Web Service** ← اختاروا الريبو.
+2. عبّوا الإعدادات كذا:
+   - **Root Directory:** `backend`
+   - **Runtime:** Python 3
+   - **Build Command:** `pip install -r requirements-api.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type:** Free
+3. في **Environment Variables** أضيفوا:
+   - `PYTHON_VERSION` = `3.12.8` (عشان تطابق نسخة التدريب)
+   - `CORS_ORIGINS` = رابط موقعكم على Vercel (تضيفونه بعد الخطوة ب، مثل `https://signverse.vercel.app`)
+4. اضغطوا **Deploy**. لما يخلص، افتحوا `https://<اسمكم>.onrender.com/health`، ولازم يطلع لكم `"status":"ok"`.
+
+`requirements-api.txt` فيه مكتبات السيرفر بس، لأن TensorFlow وMediaPipe ثقيلة على الخطة المجانية. لو رفعتوا مودل الكلمات، شيلوا `#` من سطر `tensorflow` فيه.
+**مهم:** لو طلع خطأ في تحميل مودل الحروف، ثبتوا نفس نسخة scikit-learn اللي دربتوا فيها. تعرفونها بالأمر `pip show scikit-learn`، وبعدها تكتبونها في الملف مثل `scikit-learn==1.6.1`.
+
+### ب) الفرونت على Vercel
+1. من [vercel.com/new](https://vercel.com/new) اختاروا الريبو.
+2. **Root Directory:** `frontend`. الـ Framework يطلع **Vite** لحاله.
+3. في **Environment Variables** أضيفوا:
+   - `VITE_API_URL` = رابط Render (مثل `https://signverse-api.onrender.com`، بدون `/` في آخره)
+4. اضغطوا **Deploy**، وخذوا رابط الموقع.
+5. ارجعوا لـ Render وحطوا هالرابط في `CORS_ORIGINS`. Render يعيد تشغيل السيرفر لحاله بعد ما تحفظون.
+
+**ملاحظة:** السيرفر المجاني في Render ينام لو محد استخدمه شوي، وأول فتح بعدها ياخذ تقريباً دقيقة لين يصحى. والنقاط تحت في الموقع توضح لكم متى يتصل.
+
 ### ملاحظات للفرونت إند | Notes for the frontend
 
 - استخدموا `@mediapipe/tasks-vision` (HandLandmarker, `numHands: 2`) وأرسلوا `result.landmarks[i]` و `result.handedness[i][0].categoryName` كما هي.
