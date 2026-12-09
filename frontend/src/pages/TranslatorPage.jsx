@@ -156,12 +156,6 @@ export default function TranslatorPage() {
           <ModeToggle mode={mode} onChange={changeMode} />
         </Header>
 
-        {!online && (
-          <div className="banner">
-            ما قدرنا نوصل للسيرفر. شغلوه من مجلد <code>backend</code> بالأمر{" "}
-            <code>uvicorn app.main:app --reload</code>
-          </div>
-        )}
         {modelMissing && (
           <div className="banner">
             مودل {mode === "letter" ? "الحروف" : "الكلمات"} مو محمّل في السيرفر. دربوه أول (شوفوا README).
